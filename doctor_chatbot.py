@@ -113,7 +113,7 @@ class DoctorChatbot:
                     if acceptances:
                         print(f"   Accepts: {', '.join(acceptances)}")
                     else:
-                        print("   Accepts: General cases only"
+                        print("   Accepts: General cases only")
                     # Sports injury information
                     if doctor['sports_injury_only']:
                         print("   ⚠️  Sports injuries only")
