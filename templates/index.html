@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Recommendation System</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .results {
+            margin-top: 30px;
+        }
+        .doctor-card {
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 20px;
+            margin-bottom: 20px;
+            background-color: #f9f9f9;
+        }
+        .doctor-name {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .doctor-detail {
+            margin-bottom: 5px;
+        }
+        .error {
+            color: red;
+            margin-top: 20px;
+        }
+        .no-results {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 18px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏥 Doctor Recommendation System</h1>
+        <p>Answer the following questions to get personalized doctor recommendations based on your injury details.</p>
+
+        <form id="recommendation-form">
+            <div class="form-group">
+                <label for="body_part">What body part is injured?</label>
+                <input type="text" id="body_part" name="body_part" placeholder="e.g., knee, shoulder, back" required>
+            </div>
+
+            <div class="form-group">
+                <label for="case_type">What type of case is this?</label>
+                <input type="text" id="case_type" name="case_type" placeholder="e.g., fx, pain, sfx" required>
+            </div>
+
+            <div class="form-group">
+                <label for="age">What is your age?</label>
+                <input type="number" id="age" name="age" min="1" max="200" required>
+            </div>
+
+            <div class="form-group">
+                <label for="sports_injury">Was this a sports injury?</label>
+                <select id="sports_injury" name="sports_injury" required>
+                    <option value="">Select</option>
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="auto_injury">Was this an auto injury?</label>
+                <select id="auto_injury" name="auto_injury" required>
+                    <option value="">Select</option>
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="liability_injury">Was this a liability injury?</label>
+                <select id="liability_injury" name="liability_injury" required>
+                    <option value="">Select</option>
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="workers_comp">Was this a workers' compensation injury?</label>
+                <select id="workers_comp" name="workers_comp" required>
+                    <option value="">Select</option>
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                </select>
+            </div>
+
+            <button type="submit">Get Recommendations</button>
+        </form>
+
+        <div class="results" id="results" style="display: none;">
+            <h2>Recommended Doctors</h2>
+            <div id="recommendations-container"></div>
+        </div>
+
+        <div class="error" id="error" style="display: none;"></div>
+    </div>
+
+    <script>
+        document.getElementById('recommendation-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const formData = new FormData(this);
+            const data = {};
+            for (let [key, value] of formData.entries()) {
+                data[key] = value;
+            }
+
+            fetch('/recommend', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                const errorDiv = document.getElementById('error');
+                const resultsDiv = document.getElementById('results');
+                const container = document.getElementById('recommendations-container');
+
+                errorDiv.style.display = 'none';
+                resultsDiv.style.display = 'none';
+
+                if (result.success) {
+                    if (result.count === 0) {
+                        container.innerHTML = '<div class="no-results">No doctors match your criteria. Try broadening your search.</div>';
+                    } else {
+                        container.innerHTML = result.recommendations.map(doctor => `
+                            <div class="doctor-card">
+                                <div class="doctor-name">🏥 ${doctor.name}</div>
+                                <div class="doctor-detail"><strong>Specialty:</strong> ${doctor.specialty}</div>
+                                <div class="doctor-detail"><strong>Body Parts:</strong> ${doctor.body_parts}</div>
+                                <div class="doctor-detail"><strong>Case Types:</strong> ${doctor.case_types}</div>
+                                <div class="doctor-detail"><strong>Age Range:</strong> ${doctor.age_range}</div>
+                                <div class="doctor-detail"><strong>Availability:</strong> ${doctor.availability}</div>
+                                <div class="doctor-detail"><strong>Accepts:</strong> ${doctor.accepts}</div>
+                                ${doctor.sports_info ? `<div class="doctor-detail"><strong>Sports Info:</strong> ${doctor.sports_info}</div>` : ''}
+                            </div>
+                        `).join('');
+                    }
+                    resultsDiv.style.display = 'block';
+                } else {
+                    errorDiv.textContent = 'Error: ' + result.error;
+                    errorDiv.style.display = 'block';
+                }
+            })
+            .catch(error => {
+                const errorDiv = document.getElementById('error');
+                errorDiv.textContent = 'Network error. Please try again.';
+                errorDiv.style.display = 'block';
+            });
+        });
+    </script>
+</body>
+</html>
